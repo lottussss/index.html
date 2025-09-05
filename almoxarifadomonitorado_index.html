@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Totem de Almoxarifado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-backdrop.active {
+            display: flex;
+        }
+        /* Estilo para a barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div class="container w-full max-w-4xl mx-auto p-4 md:p-8">
+
+        <!-- Cabeçalho com informações do usuário -->
+        <header id="app-header" class="hidden mb-6 bg-white p-4 rounded-xl shadow-md flex justify-between items-center">
+            <div>
+                <h2 class="text-xl font-bold text-gray-800">Sistema de Almoxarifado</h2>
+                <p id="welcome-message" class="text-gray-600">Bem-vindo!</p>
+            </div>
+            <button id="logout-button" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">
+                Sair
+            </button>
+        </header>
+
+        <main id="app-container" class="bg-white p-6 md:p-8 rounded-xl shadow-lg">
+            
+            <!-- TELA DE LOGIN E CADASTRO -->
+            <div id="login-page" class="page active">
+                <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">Controle de Estoque</h1>
+                <p class="text-center text-gray-500 mb-8">Acesse para gerenciar os materiais.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Formulário de Login -->
+                    <div class="p-6 border border-gray-200 rounded-lg flex flex-col">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-700">Login</h2>
+                        <form id="login-form" class="space-y-4">
+                            <input type="text" id="login-username" placeholder="Nome de usuário" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="password" id="login-password" placeholder="Senha" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Entrar</button>
+                        </form>
+                         <div class="text-center mt-4">
+                            <a href="#" id="forgot-password-link" class="text-sm text-blue-600 hover:underline">Esqueci minha senha</a>
+                        </div>
+                    </div>
+                    <!-- Formulário de Cadastro -->
+                    <div class="p-6 bg-gray-50 rounded-lg">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-700">Cadastro de Colaborador</h2>
+                        <form id="register-form" class="space-y-4">
+                            <input type="text" id="register-username" placeholder="Nome de usuário" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="password" id="register-password" placeholder="Crie uma senha" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="register-security-question" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                                <!-- Opções inseridas via JS -->
+                            </select>
+                            <input type="text" id="register-security-answer" placeholder="Sua resposta secreta" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Cadastrar</button>
+                        </form>
+                    </div>
+                </div>
+                <p id="auth-error" class="text-red-500 text-center mt-4 h-4"></p>
+            </div>
+            
+            <!-- TELA DE RECUPERAÇÃO DE SENHA -->
+            <div id="recover-page" class="page">
+                <button id="recover-back-btn" class="mb-6 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg">&larr; Voltar para o Login</button>
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Recuperar Senha</h1>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <div class="space-y-4">
+                        <!-- Etapa 1: Inserir usuário -->
+                        <div id="recover-step-1">
+                            <label for="recover-username" class="block text-sm font-medium text-gray-700">Nome de Usuário</label>
+                            <input type="text" id="recover-username" required class="mt-1 w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="button" id="recover-next-btn" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Próximo</button>
+                        </div>
+                        <!-- Etapa 2: Responder pergunta -->
+                        <div id="recover-step-2" class="hidden">
+                             <p class="block text-sm font-medium text-gray-700">Pergunta de Segurança:</p>
+                             <p id="recover-question-text" class="mt-1 text-gray-800 font-semibold bg-gray-200 p-3 rounded-lg"></p>
+                             <label for="recover-answer" class="block text-sm font-medium text-gray-700 mt-4">Sua Resposta</label>
+                             <input type="text" id="recover-answer" required class="mt-1 w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                             <button type="button" id="recover-verify-btn" class="mt-4 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Verificar Resposta</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- TELA DE ATUALIZAÇÃO DE SENHA -->
+            <div id="update-password-page" class="page">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Atualizar Senha</h1>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <form id="update-password-form" class="space-y-4">
+                        <div>
+                            <label for="new-password" class="block text-sm font-medium text-gray-700">Nova Senha</label>
+                            <input type="password" id="new-password" required class="mt-1 w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="confirm-password" class="block text-sm font-medium text-gray-700">Confirme a Nova Senha</label>
+                            <input type="password" id="confirm-password" required class="mt-1 w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="flex gap-4">
+                            <button type="submit" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Salvar Nova Senha</button>
+                            <button type="button" id="update-cancel-btn" class="bg-gray-300 hover:bg-gray-400 font-bold py-2 px-4 rounded-lg">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+
+            <!-- TELA PRINCIPAL (HOME) -->
+            <div id="home-page" class="page">
+                <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Menu Principal</h1>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <button id="goto-materials-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-8 px-6 rounded-xl text-left transition duration-300 shadow-lg">
+                        <h2 class="text-2xl font-semibold">Gerenciar Materiais</h2>
+                        <p class="mt-2 text-indigo-100">Cadastre, edite e visualize os materiais em estoque.</p>
+                    </button>
+                    <button id="goto-operations-btn" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-8 px-6 rounded-xl text-left transition duration-300 shadow-lg">
+                        <h2 class="text-2xl font-semibold">Operações de Estoque</h2>
+                        <p class="mt-2 text-teal-100">Faça a requisição e a devolução de ferramentas e materiais.</p>
+                    </button>
+                    <button id="history-button" class="hidden md:col-span-2 bg-gray-700 hover:bg-gray-800 text-white font-bold py-8 px-6 rounded-xl text-left transition duration-300 shadow-lg">
+                        <h2 class="text-2xl font-semibold">Histórico de Transações</h2>
+                        <p class="mt-2 text-gray-300">Visualize todas as movimentações de materiais (Acesso Restrito).</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TELA DE GERENCIAMENTO DE MATERIAIS -->
+            <div id="materials-page" class="page">
+                <button id="materials-back-btn" class="mb-6 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg">&larr; Voltar ao Menu</button>
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Cadastro de Materiais</h1>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 mb-8">
+                    <form id="material-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div class="md:col-span-2">
+                            <label for="material-name" class="block text-sm font-medium text-gray-700">Nome do Material</label>
+                            <input type="text" id="material-name" required class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="material-quantity" class="block text-sm font-medium text-gray-700">Quantidade</label>
+                            <input type="number" id="material-quantity" min="0" required class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label for="material-limit" class="block text-sm font-medium text-gray-700">Qtd. Mínima</label>
+                            <input type="number" id="material-limit" min="0" required class="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <button type="submit" class="md:col-start-4 bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300 h-10">Adicionar Material</button>
+                    </form>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">Materiais em Estoque</h2>
+                    <input type="search" id="materials-search" placeholder="Buscar material..." class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="min-w-full bg-white">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Material</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Em Estoque</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Qtd. Mínima</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="materials-list" class="divide-y divide-gray-200">
+                            <!-- Linhas da tabela serão inseridas via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- TELA DE OPERAÇÕES DE ESTOQUE -->
+            <div id="operations-page" class="page">
+                <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                    <button id="operations-back-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg">&larr; Voltar ao Menu</button>
+                    <h1 class="text-3xl font-bold text-gray-800">Requisição e Devolução</h1>
+                    <input type="search" id="operations-search" placeholder="Buscar material..." class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div id="operations-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[32rem] overflow-y-auto pr-2">
+                   <!-- Cards dos materiais serão inseridos via JS -->
+                </div>
+            </div>
+
+            <!-- TELA DE TRANSAÇÃO INDIVIDUAL (REQUISIÇÃO/DEVOLUÇÃO) -->
+            <div id="transaction-page" class="page">
+                 <button id="transaction-back-btn" class="mb-6 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg">&larr; Voltar para Seleção</button>
+                 <h1 id="transaction-title" class="text-3xl font-bold text-gray-800 mb-6"></h1>
+                 <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                     <form id="transaction-form">
+                         <h2 id="transaction-material-name" class="text-xl font-semibold text-gray-700 mb-2"></h2>
+                         <p id="transaction-material-stock" class="text-gray-600 mb-4"></p>
+                         <div>
+                            <label for="transaction-quantity" class="block text-sm font-medium text-gray-700">Quantidade</label>
+                            <input type="number" id="transaction-quantity" min="1" required class="mt-1 w-full max-w-xs px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                         </div>
+                         <div class="mt-6">
+                            <button type="submit" id="transaction-submit-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg transition duration-300">Confirmar</button>
+                         </div>
+                     </form>
+                 </div>
+            </div>
+
+            <!-- TELA DE HISTÓRICO DE TRANSAÇÕES -->
+            <div id="history-page" class="page">
+                <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+                    <button id="history-back-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg">&larr; Voltar ao Menu</button>
+                    <h1 class="text-3xl font-bold text-gray-800">Histórico de Transações</h1>
+                    <input type="search" id="history-search" placeholder="Buscar por colaborador ou material..." class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-700">
+                </div>
+                 <div class="overflow-x-auto max-h-[32rem]">
+                    <table class="min-w-full bg-white">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Data</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Colaborador</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Operação</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Qtd.</th>
+                                <th class="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase">Material</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-list" class="divide-y divide-gray-200">
+                            <!-- Linhas da tabela serão inseridas via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- MODAL GENÉRICO -->
+    <div id="modal" class="modal-backdrop">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm m-4">
+            <h3 id="modal-title" class="text-xl font-semibold mb-4"></h3>
+            <p id="modal-message" class="text-gray-600 mb-6"></p>
+            <div id="modal-buttons" class="flex justify-end gap-3">
+                <!-- Botões do modal serão inseridos via JS -->
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- BANCO DE DADOS SIMULADO E CONFIGURAÇÕES ---
+            const securityQuestions = [
+                "Qual o nome do seu primeiro animal de estimação?",
+                "Qual o nome de solteira da sua mãe?",
+                "Em qual cidade você nasceu?",
+                "Qual era o modelo do seu primeiro carro?"
+            ];
+
+            let users = [
+                { id: 1, username: 'admin_am', password: '123', question: securityQuestions[0], answer: 'rex' },
+                { id: 2, username: 'tay', password: '456', question: securityQuestions[2], answer: 'sao paulo' }
+            ];
+            let materials = [
+                { id: 1, name: 'Furadeira de Impacto', quantity: 15, limit: 5 },
+                { id: 2, name: 'Martelo de Borracha', quantity: 3, limit: 10 },
+                { id: 3, name: 'Caixa de Parafusos (100un)', quantity: 50, limit: 20 },
+                { id: 4, name: 'Luvas de Proteção (Par)', quantity: 45, limit: 30 }
+            ];
+            let transactions = [];
+            
+            // Variáveis de estado
+            let currentUser = null;
+            let userForRecovery = null;
+            let currentTransaction = { materialId: null, type: null };
+
+            // --- ELEMENTOS DO DOM ---
+            const pages = document.querySelectorAll('.page');
+            const appHeader = document.getElementById('app-header');
+            const welcomeMessage = document.getElementById('welcome-message');
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const updatePasswordForm = document.getElementById('update-password-form');
+            const authError = document.getElementById('auth-error');
+            const materialForm = document.getElementById('material-form');
+            const materialsList = document.getElementById('materials-list');
+            const operationsList = document.getElementById('operations-list');
+            const transactionForm = document.getElementById('transaction-form');
+            const historyList = document.getElementById('history-list');
+            const historyButton = document.getElementById('history-button');
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            const modalButtons = document.getElementById('modal-buttons');
+            const materialsSearch = document.getElementById('materials-search');
+            const operationsSearch = document.getElementById('operations-search');
+            const historySearch = document.getElementById('history-search');
+            const securityQuestionSelect = document.getElementById('register-security-question');
+
+            // --- INICIALIZAÇÃO ---
+            function initialize() {
+                // Preenche as perguntas de segurança no formulário de cadastro
+                securityQuestionSelect.innerHTML = '<option value="" disabled selected>Escolha uma pergunta de segurança</option>';
+                securityQuestions.forEach(q => {
+                    securityQuestionSelect.innerHTML += `<option value="${q}">${q}</option>`;
+                });
+                showPage('login-page');
+            }
+            
+            // --- CONTROLE DE NAVEGAÇÃO ---
+            function showPage(pageId) {
+                pages.forEach(page => page.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+
+                if (['login-page', 'recover-page', 'update-password-page'].includes(pageId)) {
+                    appHeader.classList.add('hidden');
+                } else {
+                    appHeader.classList.remove('hidden');
+                    welcomeMessage.textContent = `Bem-vindo, ${currentUser.username}!`;
+                    if (pageId === 'home-page') {
+                        historyButton.classList.toggle('hidden', !currentUser.isAdmin);
+                    }
+                    if (pageId === 'materials-page') {
+                        materialsSearch.value = '';
+                        renderMaterialsList();
+                    }
+                    if (pageId === 'operations-page') {
+                        operationsSearch.value = '';
+                        renderOperationsList();
+                    }
+                    if (pageId === 'transaction-page') renderTransactionPage();
+                    if (pageId === 'history-page') {
+                        historySearch.value = '';
+                        renderHistoryList();
+                    }
+                }
+            }
+
+            // --- LÓGICA DE MODAL ---
+            function showModal({ title, message, buttons }) {
+                modalTitle.textContent = title;
+                modalMessage.innerHTML = message; // Usando innerHTML para permitir formatação
+                modalButtons.innerHTML = '';
+                buttons.forEach(btn => {
+                    const buttonEl = document.createElement('button');
+                    buttonEl.textContent = btn.text;
+                    buttonEl.className = btn.classes;
+                    buttonEl.onclick = btn.onClick;
+                    modalButtons.appendChild(buttonEl);
+                });
+                modal.classList.add('active');
+            }
+
+            function closeModal() {
+                modal.classList.remove('active');
+            }
+            
+            function logout() {
+                closeModal();
+                currentUser = null;
+                userForRecovery = null;
+                showPage('login-page');
+            }
+
+            // --- LÓGICA DE AUTENTICAÇÃO E RECUPERAÇÃO ---
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+                const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+                if (user) {
+                    currentUser = user;
+                    currentUser.isAdmin = user.username.toLowerCase().endsWith('_am');
+                    authError.textContent = '';
+                    loginForm.reset();
+                    showPage('home-page');
+                } else {
+                    authError.textContent = 'Usuário ou senha inválidos.';
+                }
+            });
+
+            registerForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const username = document.getElementById('register-username').value;
+                const password = document.getElementById('register-password').value;
+                const question = document.getElementById('register-security-question').value;
+                const answer = document.getElementById('register-security-answer').value;
+
+                if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                    authError.textContent = 'Este nome de usuário já existe.';
+                    return;
+                }
+                 if (!question || !answer.trim()) {
+                    authError.textContent = 'Por favor, preencha a pergunta e resposta de segurança.';
+                    return;
+                }
+                const newUser = { id: Date.now(), username, password, question, answer: answer.toLowerCase().trim() };
+                users.push(newUser);
+                
+                authError.textContent = '';
+                registerForm.reset();
+
+                showModal({
+                    title: 'Cadastro Concluído!',
+                    message: 'Usuário cadastrado com sucesso. Por favor, faça o login para acessar o sistema.',
+                    buttons: [ { text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal } ]
+                });
+            });
+            
+            function resetRecoveryForm() {
+                document.getElementById('recover-username').value = '';
+                document.getElementById('recover-answer').value = '';
+                document.getElementById('recover-step-1').classList.remove('hidden');
+                document.getElementById('recover-step-2').classList.add('hidden');
+                userForRecovery = null;
+            }
+
+            document.getElementById('recover-next-btn').addEventListener('click', () => {
+                const username = document.getElementById('recover-username').value;
+                const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+
+                if (user) {
+                    userForRecovery = user;
+                    document.getElementById('recover-question-text').textContent = user.question;
+                    document.getElementById('recover-step-1').classList.add('hidden');
+                    document.getElementById('recover-step-2').classList.remove('hidden');
+                } else {
+                    showModal({ title: 'Erro', message: 'Usuário não encontrado.', buttons: [{ text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal }] });
+                }
+            });
+
+            document.getElementById('recover-verify-btn').addEventListener('click', () => {
+                const answer = document.getElementById('recover-answer').value.toLowerCase().trim();
+                if (userForRecovery && answer === userForRecovery.answer) {
+                    showModal({
+                        title: 'Senha Recuperada',
+                        message: `Sua senha atual é: <br><strong class="text-lg text-blue-600">${userForRecovery.password}</strong>`,
+                        buttons: [
+                            { text: 'Atualizar Senha', classes: 'bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded', onClick: () => { closeModal(); showPage('update-password-page'); } },
+                            { text: 'Retornar para o Login', classes: 'bg-gray-300 hover:bg-gray-400 font-bold py-2 px-4 rounded', onClick: () => { closeModal(); resetRecoveryForm(); showPage('login-page'); } }
+                        ]
+                    });
+                } else {
+                    showModal({ title: 'Erro', message: 'Resposta de segurança incorreta.', buttons: [{ text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal }] });
+                }
+            });
+
+            updatePasswordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newPassword = document.getElementById('new-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+
+                if (newPassword !== confirmPassword) {
+                     showModal({ title: 'Erro', message: 'As senhas não coincidem.', buttons: [{ text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal }] });
+                     return;
+                }
+                 if (!newPassword) {
+                     showModal({ title: 'Erro', message: 'A nova senha não pode estar em branco.', buttons: [{ text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal }] });
+                     return;
+                }
+                
+                userForRecovery.password = newPassword;
+                updatePasswordForm.reset();
+
+                 showModal({ 
+                     title: 'Sucesso!', 
+                     message: 'Sua senha foi atualizada com sucesso.', 
+                     buttons: [{ text: 'Ir para Login', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: () => { closeModal(); resetRecoveryForm(); showPage('login-page'); } }] 
+                });
+            });
+
+            // --- LÓGICA DE GERENCIAMENTO DE MATERIAIS ---
+            materialForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('material-name').value;
+                const quantity = parseInt(document.getElementById('material-quantity').value);
+                const limit = parseInt(document.getElementById('material-limit').value);
+
+                materials.push({ id: Date.now(), name, quantity, limit });
+                materialForm.reset();
+                renderMaterialsList(materialsSearch.value);
+            });
+
+            function renderMaterialsList(searchTerm = '') {
+                materialsList.innerHTML = '';
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                const filteredMaterials = materials.filter(material =>
+                    material.name.toLowerCase().includes(lowerCaseSearchTerm)
+                );
+                
+                if (filteredMaterials.length === 0) {
+                     materialsList.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-500">Nenhum material encontrado.</td></tr>';
+                     return;
+                }
+                filteredMaterials.forEach(material => {
+                    const status = material.quantity > material.limit 
+                        ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">OK</span>'
+                        : '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Abaixo do Mínimo</span>';
+
+                    materialsList.innerHTML += `
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-3 px-4 font-medium text-gray-800">${material.name}</td>
+                            <td class="py-3 px-4 text-gray-600">${material.quantity}</td>
+                            <td class="py-3 px-4 text-gray-600">${material.limit}</td>
+                            <td class="py-3 px-4">${status}</td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            // --- LÓGICA DE OPERAÇÕES ---
+            function renderOperationsList(searchTerm = '') {
+                operationsList.innerHTML = '';
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                const filteredMaterials = materials.filter(material =>
+                    material.name.toLowerCase().includes(lowerCaseSearchTerm)
+                );
+
+                 if (filteredMaterials.length === 0) {
+                     operationsList.innerHTML = '<p class="col-span-full text-center py-4 text-gray-500">Nenhum material encontrado.</p>';
+                     return;
+                }
+                filteredMaterials.forEach(material => {
+                    const statusColor = material.quantity > material.limit ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                    operationsList.innerHTML += `
+                    <div class="border rounded-lg p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${material.name}</h3>
+                            <p class="text-sm text-gray-600 mb-2">
+                                Disponível: <span class="font-semibold">${material.quantity}</span> | 
+                                Mínimo: <span class="font-semibold">${material.limit}</span>
+                            </p>
+                            <div class="text-xs font-semibold rounded-full px-2 py-1 inline-block ${statusColor}">
+                                ${material.quantity > material.limit ? 'ESTOQUE OK' : 'ESTOQUE BAIXO'}
+                            </div>
+                        </div>
+                        <div class="mt-4 flex gap-2">
+                            <button data-material-id="${material.id}" data-type="requisição" class="transaction-btn flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-3 rounded-md text-sm transition-colors disabled:bg-gray-300" ${material.quantity === 0 ? 'disabled' : ''}>
+                                Requisitar
+                            </button>
+                            <button data-material-id="${material.id}" data-type="devolução" class="transaction-btn flex-1 bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-3 rounded-md text-sm transition-colors">
+                                Devolver
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                });
+            }
+            
+            function prepareTransaction(materialId, type) {
+                currentTransaction = { materialId, type };
+                showPage('transaction-page');
+            }
+
+            function renderTransactionPage() {
+                const material = materials.find(m => m.id === currentTransaction.materialId);
+                const isRequest = currentTransaction.type === 'requisição';
+                
+                document.getElementById('transaction-title').textContent = isRequest ? 'Requisitar Material' : 'Devolver Material';
+                document.getElementById('transaction-material-name').textContent = material.name;
+                document.getElementById('transaction-material-stock').textContent = `Em estoque: ${material.quantity}`;
+                
+                const qtyInput = document.getElementById('transaction-quantity');
+                qtyInput.value = '1';
+                qtyInput.max = isRequest ? material.quantity : '';
+            }
+            
+            transactionForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const material = materials.find(m => m.id === currentTransaction.materialId);
+                const qty = parseInt(document.getElementById('transaction-quantity').value);
+
+                if (isNaN(qty) || qty <= 0) return;
+                if (currentTransaction.type === 'requisição' && qty > material.quantity) {
+                     showModal({
+                        title: 'Erro de Validação',
+                        message: `A quantidade solicitada (${qty}) é maior que o estoque disponível (${material.quantity}).`,
+                        buttons: [{ text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: closeModal }]
+                    });
+                    return;
+                }
+
+                showModal({
+                    title: 'Confirmar Operação',
+                    message: `Você deseja ${currentTransaction.type === 'requisição' ? 'requisitar' : 'devolver'} ${qty} unidade(s) de "${material.name}"?`,
+                    buttons: [
+                        { text: 'Não', classes: 'bg-gray-300 hover:bg-gray-400 font-bold py-2 px-4 rounded', onClick: closeModal },
+                        { text: 'Sim', classes: 'bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded', onClick: () => executeTransaction(qty) }
+                    ]
+                });
+            });
+
+            function executeTransaction(qty) {
+                const material = materials.find(m => m.id === currentTransaction.materialId);
+                const isRequest = currentTransaction.type === 'requisição';
+
+                material.quantity += isRequest ? -qty : qty;
+                
+                transactions.push({
+                    date: new Date(),
+                    username: currentUser.username,
+                    type: currentTransaction.type,
+                    quantity: qty,
+                    materialName: material.name
+                });
+                
+                closeModal();
+                
+                showModal({
+                    title: 'Sucesso!',
+                    message: 'A alteração foi salva com sucesso!',
+                    buttons: [ { text: 'OK', classes: 'bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded', onClick: () => {
+                            closeModal();
+                            showModal({
+                                title: 'Continuar',
+                                message: 'Deseja encerrar a seção?',
+                                buttons: [
+                                    { text: 'Não', classes: 'bg-gray-300 hover:bg-gray-400 font-bold py-2 px-4 rounded', onClick: () => { closeModal(); showPage('operations-page'); } },
+                                    { text: 'Sim, Encerrar', classes: 'bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded', onClick: logout }
+                                ]
+                            });
+                        } }
+                    ]
+                });
+            }
+
+            function renderHistoryList(searchTerm = '') {
+                historyList.innerHTML = '';
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                const filteredTransactions = transactions.filter(t =>
+                    t.username.toLowerCase().includes(lowerCaseSearchTerm) ||
+                    t.materialName.toLowerCase().includes(lowerCaseSearchTerm)
+                );
+
+                if (filteredTransactions.length === 0) {
+                     historyList.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">Nenhuma transação encontrada.</td></tr>';
+                     return;
+                }
+                [...filteredTransactions].reverse().forEach(t => {
+                    const typeClass = t.type === 'requisição' ? 'text-red-600' : 'text-green-600';
+                    const typeText = t.type.charAt(0).toUpperCase() + t.type.slice(1);
+                    historyList.innerHTML += `
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-3 px-4 text-gray-600">${t.date.toLocaleString('pt-BR')}</td>
+                            <td class="py-3 px-4 font-medium text-gray-800">${t.username}</td>
+                            <td class="py-3 px-4 font-semibold ${typeClass}">${typeText}</td>
+                            <td class="py-3 px-4 text-gray-600">${t.quantity}</td>
+                            <td class="py-3 px-4 text-gray-600">${t.materialName}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // --- EVENT LISTENERS PARA NAVEGAÇÃO E AÇÕES ---
+            document.getElementById('logout-button').addEventListener('click', logout);
+            document.getElementById('forgot-password-link').addEventListener('click', (e) => {
+                e.preventDefault();
+                authError.textContent = '';
+                resetRecoveryForm();
+                showPage('recover-page');
+            });
+            document.getElementById('goto-materials-btn').addEventListener('click', () => showPage('materials-page'));
+            document.getElementById('goto-operations-btn').addEventListener('click', () => showPage('operations-page'));
+            historyButton.addEventListener('click', () => showPage('history-page'));
+            document.getElementById('materials-back-btn').addEventListener('click', () => showPage('home-page'));
+            document.getElementById('operations-back-btn').addEventListener('click', () => showPage('home-page'));
+            document.getElementById('transaction-back-btn').addEventListener('click', () => showPage('operations-page'));
+            document.getElementById('history-back-btn').addEventListener('click', () => showPage('home-page'));
+            document.getElementById('recover-back-btn').addEventListener('click', () => {
+                resetRecoveryForm();
+                showPage('login-page');
+            });
+            document.getElementById('update-cancel-btn').addEventListener('click', () => {
+                resetRecoveryForm();
+                showPage('login-page');
+            });
+
+            // Event listener para os botões dinâmicos de requisição/devolução
+            operationsList.addEventListener('click', (e) => {
+                const button = e.target.closest('.transaction-btn');
+                if (button) {
+                    const materialId = parseInt(button.dataset.materialId);
+                    const type = button.dataset.type;
+                    prepareTransaction(materialId, type);
+                }
+            });
+
+            // Event listeners para as barras de pesquisa
+            materialsSearch.addEventListener('input', (e) => renderMaterialsList(e.target.value));
+            operationsSearch.addEventListener('input', (e) => renderOperationsList(e.target.value));
+            historySearch.addEventListener('input', (e) => renderHistoryList(e.target.value));
+            
+            initialize(); // Inicia a aplicação
+        });
+    </script>
+</body>
+</html>
+
